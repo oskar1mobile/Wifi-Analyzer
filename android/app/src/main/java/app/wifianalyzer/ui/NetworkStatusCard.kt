@@ -48,13 +48,16 @@ private fun readState(cm: ConnectivityManager): Snapshot {
 @Composable
 internal fun NetworkStatusCard() {
     val cm = LocalContext.current.getSystemService(ConnectivityManager::class.java) ?: return
+    val wifi = LocalContext.current.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
     val owner = LocalLifecycleOwner.current
     var state by remember { mutableStateOf(Snapshot(NetStatus.CHANGING)) }
     LaunchedEffect(cm, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (isActive) {
                 state = withContext(Dispatchers.IO) {
-                    try { readState(cm) } catch (_: SecurityException) { Snapshot(NetStatus.BLOCKED) }
+                    try { val result = readState(cm)
+                        val name = runCatching { standard(wifi) }.getOrNull() ?: "nicht gemeldet"
+                        result.copy(details = result.details + "\nWLAN-Standard: " + name) } catch (_: SecurityException) { Snapshot(NetStatus.BLOCKED) }
                 }
                 delay(3000L)
             }
@@ -71,14 +74,13 @@ internal fun NetworkStatusCard() {
                 style = MaterialTheme.typography.bodySmall)
         }
     }
-    RadioDetails()
 }
 
 @Suppress("DEPRECATION")
 private fun standard(wifi: android.net.wifi.WifiManager?): String? {
     if (Build.VERSION.SDK_INT < 30) return null
     val info = wifi?.connectionInfo ?: return null
-    if (info.networkId < 0 && info.rssi <= -127) return null
+    if (info.rssi <= -127) return null
     return when (info.wifiStandard) {
         android.net.wifi.ScanResult.WIFI_STANDARD_11N -> "Wi-Fi 4 · 802.11n"
         android.net.wifi.ScanResult.WIFI_STANDARD_11AC -> "Wi-Fi 5 · 802.11ac"
@@ -89,47 +91,76 @@ private fun standard(wifi: android.net.wifi.WifiManager?): String? {
     }
 }
 
-private fun cellular(tm: android.telephony.TelephonyManager?): Pair<String,Int>? {
-    if (Build.VERSION.SDK_INT < 29) return null
-    val signals = tm?.signalStrength?.cellSignalStrengths ?: return null
-    val nr = signals.filterIsInstance<android.telephony.CellSignalStrengthNr>()
-        .firstOrNull { it.ssRsrp in -156..-31 }
-    if (nr != null) return "5G NR · SS-RSRP" to nr.ssRsrp
-    val lte = signals.filterIsInstance<android.telephony.CellSignalStrengthLte>()
-        .firstOrNull { it.rsrp in -140..-43 }
-    return lte?.let { "4G LTE · RSRP" to it.rsrp }
+private data class Radio(val name: String, val power: Int, val quality: Int, val noise: Int, val nr: Boolean)
+
+private fun cellular(tm: android.telephony.TelephonyManager?): List<Radio> {
+    if (Build.VERSION.SDK_INT < 29) return emptyList()
+    val signals = tm?.signalStrength?.cellSignalStrengths ?: return emptyList()
+    return signals.mapNotNull {
+        when (it) {
+            is android.telephony.CellSignalStrengthNr -> if (it.ssRsrp in -156..-31)
+                Radio("5G NR", it.ssRsrp, it.ssRsrq, it.ssSinr, true) else null
+            is android.telephony.CellSignalStrengthLte -> if (it.rsrp in -140..-43)
+                Radio("4G LTE", it.rsrp, it.rsrq, it.rssnr, false) else null
+            else -> null
+        }
+    }.distinctBy { it.name }
 }
 
 @Composable
-private fun RadioDetails() {
+internal fun MobileScreen() {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
-    var wifi by remember { mutableStateOf<String?>(null) }
-    var mobile by remember { mutableStateOf(SignalWindow()) }
+    var operator by remember { mutableStateOf("") }
+    var samples by remember { mutableStateOf<List<Pair<Radio,SignalWindow>>>(emptyList()) }
     LaunchedEffect(owner, context) {
-        val wm = context.getSystemService(android.net.wifi.WifiManager::class.java)
         val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            mobile = SignalWindow()
+            samples = emptyList()
             while (isActive) {
-                val (name, sample) = withContext(Dispatchers.IO) {
-                    runCatching { standard(wm) }.getOrNull() to runCatching { cellular(tm) }.getOrNull()
+                val (name, radios) = withContext(Dispatchers.IO) {
+                    runCatching { tm?.networkOperatorName }.getOrNull().orEmpty() to
+                        runCatching { cellular(tm) }.getOrDefault(emptyList())
                 }
-                wifi = name
-                mobile = sample?.let { mobile.mobileSample(it.first, it.second, android.os.SystemClock.elapsedRealtime()) }
-                    ?: SignalWindow()
+                val time = android.os.SystemClock.elapsedRealtime()
+                val previous = if (operator == name) samples.associate { it.first.name to it.second } else emptyMap()
+                operator = name
+                samples = radios.map { r ->
+                    r to (previous[r.name] ?: SignalWindow()).mobileSample(r.name, r.power, time)
+                }
                 delay(2000)
             }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("WLAN-Standard: " + (wifi ?: "nicht gemeldet"), style = MaterialTheme.typography.bodyMedium)
-        if (mobile.points.isEmpty()) Text("Kein LTE- oder 5G-Messwert von Android verfügbar.",
-            style = MaterialTheme.typography.bodySmall)
-        else {
-            SignalCard(mobile, mobile.ap)
-            Text("Mobilfunksignal der Standard-SIM. Der Messwert sagt nichts über den aktiven Datenweg aus.",
+    androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Mobilfunk", style = MaterialTheme.typography.headlineMedium)
+            Text("Netzbetreiber · " + operator.ifBlank { "nicht gemeldet" }, style = MaterialTheme.typography.titleMedium)
+            Text("Standard-SIM · Live-Werte von Android, unabhängig vom WLAN-Scan. Der aktive Datenweg kann abweichen.",
                 style = MaterialTheme.typography.bodySmall)
+        }
+        if (samples.isEmpty()) item {
+            Text(if (Build.VERSION.SDK_INT < 29) "Diese Anzeige benötigt Android 10 oder neuer."
+                else "Android meldet gerade keine LTE- oder 5G-Signalstärke.")
+        }
+        samples.forEach { (r,w) ->
+            item(key = r.name) {
+                val prefix = if (r.nr) "SS-" else ""
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SignalCard(w, r.name + " · " + prefix + "RSRP", true)
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(r.name + " · Signalqualität", style = MaterialTheme.typography.titleMedium)
+                            Text(prefix + "RSRQ  ·  " + radioDb(r.quality, if (r.nr) -43..20 else -34..3))
+                            Text((if (r.nr) "SS-SINR" else "RSSNR") + "  ·  " +
+                                radioDb(r.noise, if (r.nr) -23..40 else -20..30))
+                            Text("RSRP beschreibt die Signalstärke, RSRQ die Qualität. Ein höherer Rauschabstand ist günstiger.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
         }
     }
 }

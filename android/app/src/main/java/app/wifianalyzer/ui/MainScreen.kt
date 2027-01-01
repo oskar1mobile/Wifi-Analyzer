@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
@@ -75,9 +77,11 @@ import java.util.Date
 import java.util.Locale
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    NETWORKS("Netzwerke", Icons.AutoMirrored.Filled.List),
+    NETWORKS("WLAN", Icons.AutoMirrored.Filled.List),
     CHANNELS("Kanäle", Icons.Default.Search),
     ANALYSIS("Analyse", Icons.Default.Info),
+    MOBILE("Mobilfunk", Icons.Default.Phone),
+    SETTINGS("Einstellungen", Icons.Default.Settings),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +102,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer 0.6")
+                        Text("Nexa Analyzer 0.7")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -149,16 +153,18 @@ fun MainScreen(
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
+                        label = { Text(if (t == Tab.SETTINGS) "Setup" else if (t == Tab.MOBILE) "Mobil" else t.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            state.message?.let { MessageBanner(it) }
+            if (tab != Tab.MOBILE && tab != Tab.SETTINGS) state.message?.let { MessageBanner(it) }
             val result = state.result
             when {
+                tab == Tab.MOBILE -> MobileScreen()
+                tab == Tab.SETTINGS -> SettingsScreen(state.autoRefresh, hasPermission, onAutoRefresh)
                 result == null && tab == Tab.ANALYSIS && !state.demo -> LazyColumn(
                     contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -175,6 +181,7 @@ fun MainScreen(
                     Tab.NETWORKS -> NetworksTab(result)
                     Tab.CHANNELS -> ChannelsTab(result)
                     Tab.ANALYSIS -> AnalysisTab(result, state)
+                    else -> Unit
                 }
             }
         }

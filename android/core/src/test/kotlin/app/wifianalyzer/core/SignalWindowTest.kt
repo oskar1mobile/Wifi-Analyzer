@@ -46,3 +46,17 @@ class RadioTest {
         assertEquals(4.0, megabits(1000000, 2000))
     }
 }
+
+class NexaTest {
+    @Test fun ratings() {
+        assertEquals(1, receptionLevel(-102,true))
+        assertEquals(2, receptionLevel(-41,false))
+        assertEquals(0, receptionLevel(-111,true))
+        assertEquals("nicht gemeldet", radioDb(Int.MAX_VALUE, -20..30))
+        assertEquals("0 dB", radioDb(0, -20..30))
+    }
+    @Test fun recentOnly() {
+        val history = (1..25).fold("") { s,i -> withResult(s,i.toString()) }
+        assertEquals((25 downTo 6).map { it.toString() }, history.lines())
+    }
+}

@@ -44,3 +44,18 @@ fun megabits(bytes: Int, millis: Long): Double {
     require(bytes > 0 && millis > 0)
     return bytes * 0.008 / millis
 }
+
+fun radioDb(value: Int, valid: IntRange) = if (value in valid) "$value dB" else "nicht gemeldet"
+
+fun receptionLevel(dbm: Int, mobile: Boolean): Int {
+    val strong = if (mobile) -90 else -60
+    val medium = if (mobile) -110 else -75
+    return when {
+        dbm >= strong -> 2
+        dbm >= medium -> 1
+        else -> 0
+    }
+}
+
+fun withResult(old: String, entry: String) =
+    (listOf(entry) + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")

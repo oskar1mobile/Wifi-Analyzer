@@ -44,7 +44,7 @@ internal fun rememberSignalWindow(): SignalWindow {
 }
 
 @Composable
-internal fun SignalCard(window: SignalWindow, label: String = "Live-Signal") {
+internal fun SignalCard(window: SignalWindow, label: String = "Live-Signal", mobile: Boolean = false) {
     val points = window.points
     val latest = points.lastOrNull()
     val colors = MaterialTheme.colorScheme
@@ -56,6 +56,11 @@ internal fun SignalCard(window: SignalWindow, label: String = "Live-Signal") {
                 return@Column
             }
             Text("${latest.dbm} dBm", style = MaterialTheme.typography.headlineMedium)
+            val level = app.wifianalyzer.core.receptionLevel(latest.dbm, mobile)
+            val ink = if (androidx.compose.foundation.isSystemInDarkTheme())
+                listOf(0xFFFFB4AB, 0xFFFFD180, 0xFF81E6BA) else listOf(0xFFA62421, 0xFF845000, 0xFF006747)
+            Text(listOf("Schwaches Signal", "Mittleres Signal", "Starkes Signal")[level],
+                color = androidx.compose.ui.graphics.Color(ink[level]), style = MaterialTheme.typography.titleMedium)
             val high = points.maxOf { it.dbm }
             val low = points.minOf { it.dbm }
             val top = maxOf(-30, high + 3)
