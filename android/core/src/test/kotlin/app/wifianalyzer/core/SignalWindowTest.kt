@@ -33,3 +33,16 @@ class SignalWindowTest {
         assertEquals(0, w.spread)
     }
 }
+
+class RadioTest {
+    @Test fun weakSignalAndHandover() {
+        val w = SignalWindow().mobileSample("NR", -135, 0).mobileSample("NR", -136, 2000)
+        assertEquals(2, w.points.size)
+        assertEquals(1, w.mobileSample("LTE", -105, 4000).points.size)
+        assertEquals(0, w.mobileSample("NR", Int.MAX_VALUE, 4000).points.size)
+    }
+    @Test fun speed() {
+        assertEquals(32.0, megabits(4000000, 1000))
+        assertEquals(4.0, megabits(1000000, 2000))
+    }
+}

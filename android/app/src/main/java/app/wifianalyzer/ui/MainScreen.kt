@@ -98,7 +98,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer 0.5")
+                        Text("WLAN-Analyzer 0.6")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -164,6 +164,7 @@ fun MainScreen(
                 ) {
                     item { NetworkStatusCard() }
                     item { LatencyCard() }
+                    item { SpeedCard() }
                     item { Text("Für die Funkanalyse ist ein WLAN-Scan erforderlich.") }
                 }
                 result == null && !hasPermission -> PermissionHint(onRequestPermission, onDemo)
@@ -435,6 +436,7 @@ private fun AnalysisTab(result: AnalysisResult, state: UiState) {
         if (live != null) item { NetworkStatusCard() }
         if (live != null) item { SignalCard(live) }
         if (live != null) item { LatencyCard() }
+        if (live != null) item { SpeedCard() }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),

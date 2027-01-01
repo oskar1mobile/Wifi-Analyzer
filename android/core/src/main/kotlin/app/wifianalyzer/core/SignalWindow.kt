@@ -31,3 +31,16 @@ data class SignalWindow(
         else -> "Starke Schwankung"
     }
 }
+
+fun SignalWindow.mobileSample(label: String, dbm: Int, now: Long): SignalWindow {
+    if (dbm !in -156..-31) return SignalWindow()
+    val last = points.lastOrNull()
+    val keep = if (ap == label && last != null && now - last.time in 1L..6000L)
+        points.filter { now - it.time <= 60000L } else emptyList()
+    return SignalWindow(ap = label, points = keep + Reading(now, dbm))
+}
+
+fun megabits(bytes: Int, millis: Long): Double {
+    require(bytes > 0 && millis > 0)
+    return bytes * 0.008 / millis
+}

@@ -44,13 +44,13 @@ internal fun rememberSignalWindow(): SignalWindow {
 }
 
 @Composable
-internal fun SignalCard(window: SignalWindow) {
+internal fun SignalCard(window: SignalWindow, label: String = "Live-Signal") {
     val points = window.points
     val latest = points.lastOrNull()
     val colors = MaterialTheme.colorScheme
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Live-Signal · letzte 60 Sekunden", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+            Text("$label · letzte 60 Sekunden", style = MaterialTheme.typography.labelLarge, color = colors.primary)
             if (latest == null) {
                 Text("Keine Live-Daten. Prüfe die WLAN-Verbindung und den Standortzugriff.")
                 return@Column
