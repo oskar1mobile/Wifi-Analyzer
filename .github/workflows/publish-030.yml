@@ -1,0 +1,39 @@
+name: WLAN-Analyzer 0.3.0 veröffentlichen
+on:
+  push:
+    branches: [release/wlan-0.3.0-beta]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Geprüfte APK aus dem Testlauf laden
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53070125520
+          name: WLAN-Analyzer-apk
+      - name: Prüfsumme kontrollieren und Vorabversion veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo 'e79dcaf09cd3330016811d650bfd8f1116a6e4bf33ac2c85ce7d0c75834b9c06  WLAN-Analyzer.apk' | sha256sum -c -
+          cat > notes.md <<'END'
+          **Android-Testversion** · Die App erscheint als „WLAN-Analyzer 0.3 Test“ und lässt sich neben 0.1.0 und 0.2.0 Test installieren. Sie verwendet eine eigene Paket-ID und eine Debug-Signatur. Ein direktes Update der bisherigen App über NexaStore ist damit nicht möglich.
+
+          ### Neu in der Analyse
+
+          - Live-Diagramm für die letzten 60 Sekunden. Solange die Analyse geöffnet ist, fragt die App den Android-Signalwert alle zwei Sekunden ab.
+          - Minimum, Mittelwert, Maximum und Schwankung in dB. Bei einem Wechsel des Zugangspunkts oder der Frequenz beginnt eine neue Messreihe.
+          - Lokale Diagnose mit Hinweisen zu Empfang und Kanalwahl. Der Signalverlauf misst keine Internetgeschwindigkeit.
+
+          ### Installation
+
+          Unter „Assets“ die Datei **WLAN-Analyzer.apk** herunterladen und öffnen. Für WLAN-Scans die angeforderten Berechtigungen erteilen und den Standortdienst aktivieren. Dann „Analyse“ öffnen. Der Auto-Scan ist für das Live-Diagramm optional.
+
+          SHA-256 der APK · `e79dcaf09cd3330016811d650bfd8f1116a6e4bf33ac2c85ce7d0c75834b9c06`
+          END
+          gh release create v0.3.0-beta WLAN-Analyzer.apk --repo "$GITHUB_REPOSITORY" --target f0633133f9a48046aaf9f577e6f88a4a3008972d --title 'WLAN-Analyzer 0.3.0 Beta' --prerelease --notes-file notes.md
