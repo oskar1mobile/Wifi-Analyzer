@@ -98,7 +98,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer 0.3")
+                        Text("WLAN-Analyzer 0.4")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -426,6 +426,7 @@ private fun AnalysisTab(result: AnalysisResult, state: UiState) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (live != null) item { SignalCard(live) }
+        if (live != null) item { LatencyCard() }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
