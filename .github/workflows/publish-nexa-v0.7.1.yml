@@ -1,0 +1,30 @@
+name: Release Nexa Analyzer 0.7.1
+on:
+  push:
+    branches: [release/nexa-v0.7.1]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: APK prüfen, veröffentlichen und erneut herunterladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '17aa739113ba3574aa730133e4a08163e34d26cd7161bef76ad3935225b15949  dist/Nexa-Analyzer-0.7.1.apk' | sha256sum -c -
+          cat > "$RUNNER_TEMP/notes.md" <<'END'
+          WLAN-Analyse, LTE- und 5G-Signalverlauf, WLAN-Speedtest mit wählbarer Größe und optionaler lokaler Messhistorie. Der optionale Speedtest überträgt 5, 20 oder 50 MB Testdaten über Cloudflare. Mobilfunkwerte hängen von Android und dem Gerät ab.
+          
+          Ab Android 8. Das Paket app.wifianalyzer.beta und der bisherige Testschlüssel bleiben erhalten. Direktes Update ab WLAN-Analyzer Beta 0.4.0 einschließlich Nexa Analyzer 0.7 Beta. Die frühere WLAN-App 0.1.0 bleibt separat. Für Updates über NexaStore bitte zuerst Version 0.10 installieren.
+          
+          SHA-256 · `17aa739113ba3574aa730133e4a08163e34d26cd7161bef76ad3935225b15949`
+          END
+          gh release create 'nexa-v0.7.1' 'dist/Nexa-Analyzer-0.7.1.apk' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Nexa Analyzer 0.7.1' --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release download 'nexa-v0.7.1' -R "$GITHUB_REPOSITORY" -p 'Nexa-Analyzer-0.7.1.apk' -D "$RUNNER_TEMP"
+          echo "17aa739113ba3574aa730133e4a08163e34d26cd7161bef76ad3935225b15949  $RUNNER_TEMP/Nexa-Analyzer-0.7.1.apk" | sha256sum -c -
+          gh release view 'nexa-v0.7.1' -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url | jq -e 'select(.isDraft == false and .isPrerelease == false)'
