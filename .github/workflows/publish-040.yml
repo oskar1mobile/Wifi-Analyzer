@@ -1,0 +1,21 @@
+name: WLAN-Analyzer 0.4.0 Beta veröffentlichen
+on:
+  push:
+    branches: ['release/v0.4.0-beta']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Geprüfte APK als Vorabversion veröffentlichen
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo 'bdb934220fdfb65b5c4f9ba6dfd7f840201659b828bf78112e5d857f60fab513  WLAN-Analyzer-0.4.0-Beta.apk' | sha256sum -c -
+          gh release create 'v0.4.0-beta' 'WLAN-Analyzer-0.4.0-Beta.apk' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title 'WLAN-Analyzer 0.4.0 Beta' --notes-file NOTES.md
