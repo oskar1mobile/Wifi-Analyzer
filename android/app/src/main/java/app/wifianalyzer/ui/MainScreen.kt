@@ -98,7 +98,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer 0.4")
+                        Text("WLAN-Analyzer 0.5")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -159,6 +159,13 @@ fun MainScreen(
             state.message?.let { MessageBanner(it) }
             val result = state.result
             when {
+                result == null && tab == Tab.ANALYSIS && !state.demo -> LazyColumn(
+                    contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item { NetworkStatusCard() }
+                    item { LatencyCard() }
+                    item { Text("Für die Funkanalyse ist ein WLAN-Scan erforderlich.") }
+                }
                 result == null && !hasPermission -> PermissionHint(onRequestPermission, onDemo)
                 result == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (state.scanning) CircularProgressIndicator() else Text("Noch kein Scan.")
@@ -425,6 +432,7 @@ private fun AnalysisTab(result: AnalysisResult, state: UiState) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (live != null) item { NetworkStatusCard() }
         if (live != null) item { SignalCard(live) }
         if (live != null) item { LatencyCard() }
         item {
