@@ -69,6 +69,7 @@ import app.wifianalyzer.core.Finding
 import app.wifianalyzer.core.Level
 import app.wifianalyzer.core.Network
 import app.wifianalyzer.core.signalLabel
+import app.wifianalyzer.core.diagnose
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -97,7 +98,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer")
+                        Text("WLAN-Analyzer Test")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -165,7 +166,7 @@ fun MainScreen(
                 else -> when (tab) {
                     Tab.NETWORKS -> NetworksTab(result)
                     Tab.CHANNELS -> ChannelsTab(result)
-                    Tab.ANALYSIS -> AnalysisTab(result)
+                    Tab.ANALYSIS -> AnalysisTab(result, state)
                 }
             }
         }
@@ -416,12 +417,36 @@ private fun ChannelRow(s: ChannelScore, maxScore: Double, recommended: Boolean) 
 // --------------------------------------------------------------------------
 
 @Composable
-private fun AnalysisTab(result: AnalysisResult) {
+private fun AnalysisTab(result: AnalysisResult, state: UiState) {
+    val tip = diagnose(result, state.history, state.fresh, state.demo)
     val c = result.connected
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (state.demo) "Demo · Beispieldiagnose" else "WLAN-Diagnose",
+                        style = MaterialTheme.typography.labelLarge)
+                    Text(tip.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(tip.evidence, style = MaterialTheme.typography.bodyMedium)
+                    Text(tip.action)
+                    if (state.fresh && state.history.values.isNotEmpty()) {
+                        Text("Signalverlauf in dBm · ältester Wert zuerst", style = MaterialTheme.typography.labelMedium)
+                        Text(state.history.values.joinToString("  →  "), style = MaterialTheme.typography.bodyMedium)
+                        if (state.history.values.size < 3) {
+                            Text("Für den Vergleich sind drei frische Scans nötig. Aktiviere dafür den Auto-Scan.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        if (!state.demo && !state.fresh) return@LazyColumn
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatCard("Access Points", "${result.networks.size}", Modifier.weight(1f))

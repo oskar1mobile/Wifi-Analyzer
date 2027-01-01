@@ -195,7 +195,7 @@ object Analyzer {
                             "Empfehlung: Kanal ${top.channel} (Score %.1f).".format(top.interference),
                     )
                 } else {
-                    Finding(Level.INFO, "Kanal ${c.channel} ist eine gute Wahl (Auslastung: ${current.rating.label}).")
+                    Finding(Level.INFO, "Kanal ${c.channel} ist eine gute Wahl (geschätzte Überlappung: ${current.rating.label}).")
                 }
             }
             if (c.band == Band.GHZ_2_4 && (counts[Band.GHZ_5] ?: 0) > 0 && c.signalDbm > -65) {
