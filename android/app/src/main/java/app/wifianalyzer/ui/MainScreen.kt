@@ -98,7 +98,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("WLAN-Analyzer Test")
+                        Text("WLAN-Analyzer 0.3")
                         state.lastScan?.let {
                             Text(
                                 (if (state.demo) "Demo · " else "Scan ") +
@@ -418,31 +418,25 @@ private fun ChannelRow(s: ChannelScore, maxScore: Double, recommended: Boolean) 
 
 @Composable
 private fun AnalysisTab(result: AnalysisResult, state: UiState) {
+    val live = if (!state.demo) rememberSignalWindow() else null
     val tip = diagnose(result, state.history, state.fresh, state.demo)
     val c = result.connected
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (live != null) item { SignalCard(live) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (state.demo) "Demo · Beispieldiagnose" else "WLAN-Diagnose",
+                    Text(if (state.demo) "Demo · Beispieldiagnose" else "Diagnose beim letzten Scan",
                         style = MaterialTheme.typography.labelLarge)
                     Text(tip.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(tip.evidence, style = MaterialTheme.typography.bodyMedium)
                     Text(tip.action)
-                    if (state.fresh && state.history.values.isNotEmpty()) {
-                        Text("Signalverlauf in dBm · ältester Wert zuerst", style = MaterialTheme.typography.labelMedium)
-                        Text(state.history.values.joinToString("  →  "), style = MaterialTheme.typography.bodyMedium)
-                        if (state.history.values.size < 3) {
-                            Text("Für den Vergleich sind drei frische Scans nötig. Aktiviere dafür den Auto-Scan.",
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
                 }
             }
         }
