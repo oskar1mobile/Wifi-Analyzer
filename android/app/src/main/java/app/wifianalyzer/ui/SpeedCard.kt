@@ -185,7 +185,7 @@ internal fun SettingsScreen(auto: Boolean, allowed: Boolean, update: (Boolean) -
                 }
             }
         }
-        item { Text("Nexa Analyzer · 0.7.0 Beta", style = MaterialTheme.typography.bodySmall) }
+        item { Text("Nexa Analyzer · 0.7.1", style = MaterialTheme.typography.bodySmall) }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text("Alle gespeicherten Tests löschen?") },
